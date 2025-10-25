@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Email Formatter</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #111c34;
+      --primary: #38bdf8;
+      --primary-dark: #0ea5e9;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --border: rgba(148, 163, 184, 0.3);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at top, rgba(56, 189, 248, 0.15), transparent 60%),
+        radial-gradient(circle at bottom, rgba(13, 148, 136, 0.15), transparent 55%),
+        var(--bg);
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      color: var(--text);
+      padding: 32px 16px;
+    }
+
+    main {
+      width: min(720px, 100%);
+      background: var(--card);
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      padding: 32px;
+      box-shadow: 0 20px 60px rgba(15, 23, 42, 0.4);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(28px, 4vw, 36px);
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    p {
+      margin: 12px 0 32px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    label {
+      font-weight: 500;
+      display: block;
+      margin-bottom: 12px;
+      color: var(--text);
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 160px;
+      padding: 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.6);
+      color: var(--text);
+      font-size: 16px;
+      resize: vertical;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.2);
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin: 24px 0 0;
+    }
+
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 12px 20px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    button.primary {
+      background: linear-gradient(120deg, var(--primary), var(--primary-dark));
+      color: var(--bg);
+      box-shadow: 0 10px 25px rgba(56, 189, 248, 0.3);
+    }
+
+    button.secondary {
+      background: rgba(148, 163, 184, 0.1);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    button:active {
+      transform: translateY(1px);
+      box-shadow: none;
+    }
+
+    .output-group {
+      margin-top: 32px;
+    }
+
+    .output-group textarea {
+      min-height: 120px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      padding: 12px 18px;
+      border-radius: 8px;
+      background: rgba(148, 163, 184, 0.15);
+      color: var(--text);
+      font-weight: 500;
+      opacity: 0;
+      transform: translateY(20px);
+      pointer-events: none;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+
+    .toast.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Welcome to Email Formatter</h1>
+    <p>Paste your list of email addresses below. We will clean things up and give you a comma-separated version you can drop into any email client or spreadsheet.</p>
+
+    <label for="source">Your email list</label>
+    <textarea id="source" placeholder="Each email on its own line works best."></textarea>
+
+    <div class="actions">
+      <button class="primary" id="format-btn">Create comma-separated list</button>
+      <button class="secondary" id="clear-btn">Clear</button>
+    </div>
+
+    <div class="output-group">
+      <label for="result">Formatted output</label>
+      <textarea id="result" readonly placeholder="Your formatted emails will appear here."></textarea>
+      <div class="actions" style="margin-top: 16px;">
+        <button class="secondary" id="copy-btn">Copy to clipboard</button>
+      </div>
+    </div>
+  </main>
+
+  <div class="toast" id="toast">Copied to clipboard!</div>
+
+  <script>
+    const source = document.getElementById('source');
+    const result = document.getElementById('result');
+    const formatBtn = document.getElementById('format-btn');
+    const clearBtn = document.getElementById('clear-btn');
+    const copyBtn = document.getElementById('copy-btn');
+    const toast = document.getElementById('toast');
+
+    formatBtn.addEventListener('click', () => {
+      const lines = source.value
+        .split(/\r?\n/)
+        .map(line => line.trim())
+        .filter(Boolean);
+
+      if (!lines.length) {
+        result.value = '';
+        return;
+      }
+
+      // Format and deduplicate while preserving the original order
+      const seen = new Set();
+      const orderedUnique = [];
+      for (const email of lines) {
+        const lower = email.toLowerCase();
+        if (!seen.has(lower)) {
+          seen.add(lower);
+          orderedUnique.push(email);
+        }
+      }
+
+      result.value = orderedUnique.join(', ');
+    });
+
+    clearBtn.addEventListener('click', () => {
+      source.value = '';
+      result.value = '';
+      source.focus();
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      if (!result.value) {
+        return;
+      }
+
+      try {
+        await navigator.clipboard.writeText(result.value);
+        showToast();
+      } catch (error) {
+        window.alert('Unable to copy, please copy manually.');
+      }
+    });
+
+    function showToast() {
+      toast.classList.add('visible');
+      setTimeout(() => {
+        toast.classList.remove('visible');
+      }, 1600);
+    }
+  </script>
+</body>
+</html>
+
